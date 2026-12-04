@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QR Studio — Generador de Códigos QR en Tiempo Real</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qr-code-styling@1.9.2/lib/qr-code-styling.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+  <!--
+    GOOGLE ADSENSE: Pega aquí el script global de AdSense cuando tengas tu ID de editor:
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+  -->
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900 pb-24 lg:pb-0">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm">
+          <i data-lucide="qr-code" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-none">QR Studio</h1>
+          <p class="text-xs text-slate-500 mt-0.5 hidden sm:block">Generador instantáneo de alta precisión</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
+          <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span>100% Local · Privacidad Total</span>
+        </div>
+
+        <button id="toggle-ads-btn" type="button"
+          class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 transition-colors"
+          title="Alternar visualización de espacios publicitarios Google AdSense">
+          <i data-lucide="layout-template" class="w-3.5 h-3.5 text-indigo-600"></i>
+          <span>Espacios Ads: <strong id="ads-status-label" class="text-indigo-600">Visible</strong></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- GOOGLE ADSENSE SLOT 1: LEADERBOARD SUPERIOR (728x90 / 320x50) -->
+  <div id="ad-slot-top" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4">
+    <div class="bg-white border border-dashed border-slate-300 rounded-xl p-2 flex flex-col items-center justify-center min-h-[66px] sm:min-h-[106px] text-center">
+      <span class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold mb-1">Publicidad · Google AdSense</span>
+      <div class="w-full max-w-[728px] h-[50px] sm:h-[90px] bg-slate-100 rounded-lg flex items-center justify-center text-xs text-slate-400 font-medium border border-slate-200/70">
+        <span class="hidden sm:inline">Espacio Leaderboard Responsivo (728 × 90 px)</span>
+        <span class="sm:hidden">Banner Móvil (320 × 50 px)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vista Previa Compacta Móvil (solo < lg) -->
+  <div class="lg:hidden max-w-7xl mx-auto w-full px-4 pt-4">
+    <div class="bg-white border border-slate-200 rounded-2xl p-3 flex items-center justify-between gap-3 shadow-sm">
+      <div class="flex items-center gap-3">
+        <div id="mobile-mini-qr" class="w-14 h-14 rounded-lg border border-slate-200 bg-white flex items-center justify-center overflow-hidden shrink-0"></div>
+        <div>
+          <p class="text-xs font-semibold text-slate-900">Vista previa en vivo</p>
+          <p id="mobile-ecc-badge" class="text-[11px] text-slate-500">Corrección M (15%)</p>
+        </div>
+      </div>
+      <a href="#preview-card" class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 transition-colors shrink-0">
+        Ir a Descargar ↓
+      </a>
+    </div>
+  </div>
+
+  <!-- Área Principal: Dos Columnas (60% Izquierda / 40% Derecha) -->
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-1">
+    <div class="flex flex-col lg:flex-row gap-6 items-start">
+
+      <!-- COLUMNA IZQUIERDA (60%) -->
+      <div class="w-full lg:w-[60%] space-y-5">
+
+        <!-- PASO 1: CONTENIDO -->
+        <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+              <h2 class="text-base font-semibold text-slate-900">Contenido del Código QR</h2>
+            </div>
+            <span id="content-type-pill" class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full">Enlace Web</span>
+          </div>
+
+          <div class="px-5 pt-4">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" role="tablist">
+              <button type="button" data-tab="url" class="tab-btn active flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-all bg-indigo-600 text-white border-indigo-600 shadow-sm">
+                <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                <span>URL</span>
+              </button>
+              <button type="button" data-tab="text" class="tab-btn flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-all bg-white text-slate-600 border-slate-200 hover:bg-slate-50">
+                <i data-lucide="align-left" class="w-3.5 h-3.5"></i>
+                <span>Texto</span>
+              </button>
+              <button type="button" data-tab="wifi" class="tab-btn flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-all bg-white text-slate-600 border-slate-200 hover:bg-slate-50">
+                <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+                <span>Wi-Fi</span>
+              </button>
+              <button type="button" data-tab="vcard" class="tab-btn flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-all bg-white text-slate-600 border-slate-200 hover:bg-slate-50">
+                <i data-lucide="contact" class="w-3.5 h-3.5"></i>
+                <span>vCard</span>
+              </button>
+              <button type="button" data-tab="phone" class="tab-btn col-span-2 sm:col-span-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold border transition-all bg-white text-slate-600 border-slate-200 hover:bg-slate-50">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                <span>WhatsApp</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="p-5">
+            <!-- URL -->
+            <div id="panel-url" class="tab-panel space-y-3">
+              <label for="input-url" class="block text-sm font-medium text-slate-700">Dirección del sitio web</label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <i data-lucide="globe" class="w-4 h-4"></i>
+                </div>
+                <input id="input-url" type="url" value="https://tu-sitio-web.com" placeholder="https://ejemplo.com"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all" />
+              </div>
+              <div class="flex items-center gap-1.5 text-xs text-slate-500">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-500"></i>
+                <span>Validación automática de protocolo <code class="bg-slate-100 px-1 py-0.5 rounded text-slate-700">https://</code> para compatibilidad móvil.</span>
+              </div>
+            </div>
+
+            <!-- TEXTO -->
+            <div id="panel-text" class="tab-panel hidden space-y-3">
+              <div class="flex items-center justify-between">
+                <label for="input-text" class="block text-sm font-medium text-slate-700">Texto, nota o código alfanumérico</label>
+                <span id="text-char-count" class="text-xs text-slate-400">0 caracteres</span>
+              </div>
+              <textarea id="input-text" rows="4" placeholder="Escribe aquí tu mensaje, código promocional o nota..."
+                class="w-full p-3.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all resize-y"></textarea>
+            </div>
+
+            <!-- WI-FI -->
+            <div id="panel-wifi" class="tab-panel hidden space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="input-wifi-ssid" class="block text-sm font-medium text-slate-700 mb-1.5">Nombre de la red (SSID)</label>
+                  <input id="input-wifi-ssid" type="text" placeholder="Ej. MiRed_Casa"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label for="input-wifi-enc" class="block text-sm font-medium text-slate-700 mb-1.5">Tipo de cifrado</label>
+                  <select id="input-wifi-enc"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                    <option value="WPA">WPA / WPA2 / WPA3</option>
+                    <option value="WEP">WEP</option>
+                    <option value="nopass">Sin contraseña (Abierta)</option>
+                  </select>
+                </div>
+              </div>
+              <div id="wifi-password-group">
+                <label for="input-wifi-pass" class="block text-sm font-medium text-slate-700 mb-1.5">Contraseña</label>
+                <div class="relative">
+                  <input id="input-wifi-pass" type="password" placeholder="Contraseña de tu Wi-Fi"
+                    class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                  <button id="toggle-wifi-pass" type="button" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600" title="Mostrar u ocultar contraseña">
+                    <i data-lucide="eye" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                <input id="input-wifi-hidden" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>Esta red Wi-Fi está oculta</span>
+              </label>
+            </div>
+
+            <!-- VCARD -->
+            <div id="panel-vcard" class="tab-panel hidden space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="input-vcard-first" class="block text-sm font-medium text-slate-700 mb-1.5">Nombre</label>
+                  <input id="input-vcard-first" type="text" placeholder="Ej. Camila"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label for="input-vcard-last" class="block text-sm font-medium text-slate-700 mb-1.5">Apellido</label>
+                  <input id="input-vcard-last" type="text" placeholder="Ej. Rojas"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="input-vcard-phone" class="block text-sm font-medium text-slate-700 mb-1.5">Teléfono</label>
+                  <input id="input-vcard-phone" type="tel" placeholder="+56 9 1234 5678"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label for="input-vcard-email" class="block text-sm font-medium text-slate-700 mb-1.5">Correo electrónico</label>
+                  <input id="input-vcard-email" type="email" placeholder="camila@empresa.cl"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                </div>
+              </div>
+              <div>
+                <label for="input-vcard-org" class="block text-sm font-medium text-slate-700 mb-1.5">Empresa / Organización</label>
+                <input id="input-vcard-org" type="text" placeholder="Ej. Estudio Creativo Sur"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+              </div>
+            </div>
+
+            <!-- WHATSAPP / TELÉFONO -->
+            <div id="panel-phone" class="tab-panel hidden space-y-4">
+              <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200">
+                <button type="button" data-phone-mode="wa" class="phone-mode-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-indigo-600 shadow-sm transition-all">
+                  WhatsApp (wa.me)
+                </button>
+                <button type="button" data-phone-mode="tel" class="phone-mode-btn px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                  Llamada directa (tel:)
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label for="input-phone-code" class="block text-sm font-medium text-slate-700 mb-1.5">País</label>
+                  <select id="input-phone-code"
+                    class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500">
+                    <option value="56">🇨🇱 Chile (+56)</option>
+                    <option value="54">🇦🇷 Argentina (+54)</option>
+                    <option value="52">🇲🇽 México (+52)</option>
+                    <option value="57">🇨🇴 Colombia (+57)</option>
+                    <option value="51">🇵🇪 Perú (+51)</option>
+                    <option value="34">🇪🇸 España (+34)</option>
+                    <option value="1">🇺🇸 EE.UU. / Canadá (+1)</option>
+                    <option value="598">🇺🇾 Uruguay (+598)</option>
+                    <option value="593">🇪🇨 Ecuador (+593)</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="input-phone-number" class="block text-sm font-medium text-slate-700 mb-1.5">Número de teléfono</label>
+                  <input id="input-phone-number" type="tel" placeholder="9 8765 4321"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                </div>
+              </div>
+
+              <div id="wa-message-group">
+                <label for="input-wa-msg" class="block text-sm font-medium text-slate-700 mb-1.5">Mensaje inicial opcional</label>
+                <input id="input-wa-msg" type="text" placeholder="Hola, vengo desde tu código QR y quisiera más información..."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- PASO 2: PERSONALIZACIÓN VISUAL -->
+        <section class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden divide-y divide-slate-100">
+          <div class="px-5 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">2</span>
+              <h2 class="text-base font-semibold text-slate-900">Personalización Visual</h2>
+            </div>
+            <button id="reset-style-btn" type="button" class="text-xs font-medium text-slate-500 hover:text-indigo-600 transition-colors flex items-center gap-1">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Restablecer</span>
+            </button>
+          </div>
+
+          <!-- Colores -->
+          <div>
+            <button type="button" class="accordion-trigger w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 transition-colors" data-target="acc-colors">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="palette" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <span class="text-sm font-semibold text-slate-900 block">Colores y Fondo</span>
+                  <span class="text-xs text-slate-500">Primer plano, fondo o transparencia</span>
+                </div>
+              </div>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform rotate-180"></i>
+            </button>
+
+            <div id="acc-colors" class="px-5 pb-5 space-y-4">
+              <div>
+                <span class="text-xs font-medium text-slate-500 block mb-2">Paletas recomendadas (Alto contraste)</span>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-fg="#0F172A" data-bg="#FFFFFF" class="preset-color-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-indigo-400 text-xs font-medium bg-white">
+                    <span class="w-3.5 h-3.5 rounded-full bg-[#0F172A] border border-slate-300"></span> Clásico
+                  </button>
+                  <button type="button" data-fg="#4F46E5" data-bg="#FFFFFF" class="preset-color-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-indigo-400 text-xs font-medium bg-white">
+                    <span class="w-3.5 h-3.5 rounded-full bg-[#4F46E5]"></span> Índigo
+                  </button>
+                  <button type="button" data-fg="#0F766E" data-bg="#F0FDFA" class="preset-color-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-indigo-400 text-xs font-medium bg-white">
+                    <span class="w-3.5 h-3.5 rounded-full bg-[#0F766E]"></span> Esmeralda
+                  </button>
+                  <button type="button" data-fg="#9F1239" data-bg="#FFF1F2" class="preset-color-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-indigo-400 text-xs font-medium bg-white">
+                    <span class="w-3.5 h-3.5 rounded-full bg-[#9F1239]"></span> Borgoña
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="input-fg-hex" class="block text-xs font-medium text-slate-700 mb-1.5">Color de los módulos (QR)</label>
+                  <div class="flex items-center gap-2">
+                    <input id="input-fg-picker" type="color" value="#0F172A" class="w-10 h-10 rounded-lg shrink-0" />
+                    <input id="input-fg-hex" type="text" value="#0F172A" maxlength="7"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label for="input-bg-hex" class="block text-xs font-medium text-slate-700">Color de fondo</label>
+                    <label class="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 cursor-pointer">
+                      <input id="input-bg-transparent" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                      <span>Transparente</span>
+                    </label>
+                  </div>
+                  <div id="bg-color-controls" class="flex items-center gap-2 transition-opacity">
+                    <input id="input-bg-picker" type="color" value="#FFFFFF" class="w-10 h-10 rounded-lg shrink-0" />
+                    <input id="input-bg-hex" type="text" value="#FFFFFF" maxlength="7"
+                      class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+                  </div>
+                </div>
+              </div>
+
+              <div id="contrast-warning" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3 flex items-start justify-between gap-3">
+                <div class="flex items-start gap-2.5">
+                  <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                  <div class="text-xs text-amber-900">
+                    <p class="font-semibold" id="contrast-warning-title">Contraste insuficiente para escaneo fiable</p>
+                    <p class="text-amber-700 mt-0.5" id="contrast-warning-desc">Los módulos del QR deben ser más oscuros que el fondo para evitar fallos en cámaras móviles.</p>
+                  </div>
+                </div>
+                <button id="fix-contrast-btn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors">
+                  Corregir
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Estilos -->
+          <div>
+            <button type="button" class="accordion-trigger w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 transition-colors" data-target="acc-shapes">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="shapes" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <span class="text-sm font-semibold text-slate-900 block">Estilo de Módulos y Esquinas</span>
+                  <span class="text-xs text-slate-500">Geometría de puntos y detectores</span>
+                </div>
+              </div>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform"></i>
+            </button>
+
+            <div id="acc-shapes" class="hidden px-5 pb-5 space-y-5">
+              <div>
+                <span class="block text-xs font-medium text-slate-700 mb-2">Estilo de módulos (puntos)</span>
+                <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  <button type="button" data-dot-style="square" class="dot-style-btn active px-3 py-2 rounded-xl border border-indigo-600 bg-indigo-50 text-indigo-700 text-xs font-semibold transition-all">Cuadrado</button>
+                  <button type="button" data-dot-style="rounded" class="dot-style-btn px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-all">Redondeado</button>
+                  <button type="button" data-dot-style="dots" class="dot-style-btn px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-all">Circular</button>
+                  <button type="button" data-dot-style="extra-rounded" class="dot-style-btn px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-all">Suave</button>
+                  <button type="button" data-dot-style="classy-rounded" class="dot-style-btn px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-all">Elegante</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <span class="block text-xs font-medium text-slate-700 mb-2">Marco de esquinas (3 detectores)</span>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button type="button" data-corner-square="square" class="corner-sq-btn active px-2.5 py-2 rounded-xl border border-indigo-600 bg-indigo-50 text-indigo-700 text-xs font-semibold">Cuadrado</button>
+                    <button type="button" data-corner-square="extra-rounded" class="corner-sq-btn px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold">Redondo</button>
+                    <button type="button" data-corner-square="dot" class="corner-sq-btn px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold">Círculo</button>
+                  </div>
+                </div>
+
+                <div>
+                  <span class="block text-xs font-medium text-slate-700 mb-2">Centro de esquinas</span>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" data-corner-dot="square" class="corner-dot-btn active px-3 py-2 rounded-xl border border-indigo-600 bg-indigo-50 text-indigo-700 text-xs font-semibold">Cuadrado</button>
+                    <button type="button" data-corner-dot="dot" class="corner-dot-btn px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold">Circular</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Logotipo -->
+          <div>
+            <button type="button" class="accordion-trigger w-full px-5 py-4 flex items-center justify-between text-left hover:bg-slate-50/70 transition-colors" data-target="acc-logo">
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                  <i data-lucide="image" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <span class="text-sm font-semibold text-slate-900 block">Logotipo Central</span>
+                  <span class="text-xs text-slate-500">PNG, JPG o SVG · Eleva corrección a H (30%)</span>
+                </div>
+              </div>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform"></i>
+            </button>
+
+            <div id="acc-logo" class="hidden px-5 pb-5 space-y-4">
+              <div id="logo-dropzone" class="border-2 border-dashed border-slate-200 hover:border-indigo-400 rounded-xl p-5 text-center cursor-pointer transition-colors bg-slate-50/50">
+                <input id="input-logo-file" type="file" accept="image/png,image/jpeg,image/svg+xml" class="hidden" />
+                <div class="flex flex-col items-center gap-2">
+                  <div class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-indigo-600 shadow-sm">
+                    <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                  </div>
+                  <p class="text-xs font-medium text-slate-700">Haz clic para subir tu logotipo o arrastra aquí</p>
+                  <p class="text-[11px] text-slate-400">Soporta PNG, JPG y SVG · Procesamiento 100% local</p>
+                </div>
+              </div>
+
+              <div id="logo-controls" class="hidden space-y-4 bg-slate-50 rounded-xl p-4 border border-slate-200">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <img id="logo-thumb" src="" alt="Vista previa de logotipo" class="w-9 h-9 rounded-lg object-contain bg-white border border-slate-200 p-1" />
+                    <div>
+                      <p id="logo-filename" class="text-xs font-semibold text-slate-800 truncate max-w-[180px]">logo.png</p>
+                      <p class="text-[11px] text-emerald-600 font-medium">Corrección elevada a H (30%)</p>
+                    </div>
+                  </div>
+                  <button id="remove-logo-btn" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition-colors">
+                    Quitar
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <span class="font-medium text-slate-700">Tamaño (máx. 25% área)</span>
+                      <span id="logo-size-label" class="font-semibold text-indigo-600">19%</span>
+                    </div>
+                    <input id="input-logo-size" type="range" min="38" max="50" value="44" class="w-full accent-indigo-600 cursor-pointer" />
+                  </div>
+                  <div>
+                    <div class="flex justify-between text-xs mb-1">
+                      <span class="font-medium text-slate-700">Margen alrededor</span>
+                      <span id="logo-margin-label" class="font-semibold text-indigo-600">6 px</span>
+                    </div>
+                    <input id="input-logo-margin" type="range" min="0" max="16" value="6" class="w-full accent-indigo-600 cursor-pointer" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- COLUMNA DERECHA (40%) -->
+      <div class="w-full lg:w-[40%] space-y-6 lg:sticky lg:top-20">
+
+        <!-- PASO 3: VISTA PREVIA Y EXPORTACIÓN -->
+        <section id="preview-card" class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center">3</span>
+              <h2 class="text-base font-semibold text-slate-900">Vista Previa y Descarga</h2>
+            </div>
+            <span id="ecc-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700">
+              <i data-lucide="shield" class="w-3 h-3 text-indigo-600"></i>
+              Corrección M (15%)
+            </span>
+          </div>
+
+          <div id="qr-stage" class="rounded-2xl border border-slate-200 bg-slate-50 p-5 flex flex-col items-center justify-center min-h-[280px] transition-all">
+            <div id="qr-preview-container" class="flex items-center justify-center rounded-xl transition-all"></div>
+            <p class="text-[11px] text-slate-400 mt-3 flex items-center gap-1">
+              <i data-lucide="maximize-2" class="w-3 h-3"></i>
+              <span>Zona silenciosa (Quiet Zone) ≥ 4 módulos garantizada</span>
+            </p>
+          </div>
+
+          <div>
+            <span class="block text-xs font-medium text-slate-700 mb-2">Resolución de exportación PNG</span>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-res="500" class="res-btn px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-all">
+                500 px <span class="block text-[10px] font-normal text-slate-400">Web</span>
+              </button>
+              <button type="button" data-res="1000" class="res-btn active px-3 py-2 rounded-xl border border-indigo-600 bg-indigo-50 text-indigo-700 text-xs font-semibold transition-all">
+                1000 px <span class="block text-[10px] font-normal text-indigo-500">Estándar</span>
+              </button>
+              <button type="button" data-res="2000" class="res-btn px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-xs font-semibold transition-all">
+                2000 px <span class="block text-[10px] font-normal text-slate-400">Impresión</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            <button id="download-png-btn" type="button"
+              class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm shadow-sm shadow-indigo-600/20 flex items-center justify-center gap-2 transition-all">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Descargar PNG (<span id="btn-res-label">1000×1000</span>)</span>
+            </button>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="download-svg-btn" type="button"
+                class="py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="file-code-2" class="w-4 h-4 text-indigo-600"></i>
+                <span>Vector SVG</span>
+              </button>
+              <button id="copy-png-btn" type="button"
+                class="py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="copy" class="w-4 h-4 text-indigo-600"></i>
+                <span>Copiar PNG</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- GOOGLE ADSENSE SLOT 2: RECTÁNGULO MEDIANO (300x250) -->
+        <div id="ad-slot-sidebar" class="bg-white border border-dashed border-slate-300 rounded-2xl p-4 flex flex-col items-center justify-center text-center">
+          <span class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold mb-2">Publicidad · Google AdSense</span>
+          <div class="w-[300px] max-w-full h-[250px] bg-slate-100 rounded-xl flex items-center justify-center text-xs text-slate-400 font-medium border border-slate-200/70">
+            Espacio Medium Rectangle (300 × 250 px)
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- GOOGLE ADSENSE SLOT 3: BANNER INFERIOR (970x90 / 728x90) -->
+    <div id="ad-slot-bottom" class="mt-8 bg-white border border-dashed border-slate-300 rounded-2xl p-3 flex flex-col items-center justify-center text-center">
+      <span class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold mb-1.5">Publicidad · Google AdSense</span>
+      <div class="w-full max-w-[970px] h-[90px] bg-slate-100 rounded-xl flex items-center justify-center text-xs text-slate-400 font-medium border border-slate-200/70">
+        Espacio Banner Inferior Responsivo (970 × 90 px / 728 × 90 px)
+      </div>
+    </div>
+  </main>
+
+  <!-- Barra Flotante Inferior Móvil -->
+  <div class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 px-4 py-3 flex items-center gap-3 shadow-lg">
+    <button id="mobile-copy-btn" type="button" class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
+      <i data-lucide="copy" class="w-4 h-4 text-indigo-600"></i>
+      <span>Copiar</span>
+    </button>
+    <button id="mobile-download-btn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm">
+      <i data-lucide="download" class="w-4 h-4"></i>
+      <span>Descargar QR PNG</span>
+    </button>
+  </div>
+
+  <!-- Toast de Notificación -->
+  <div id="toast" class="fixed bottom-20 lg:bottom-6 right-6 z-50 transform translate-y-4 opacity-0 pointer-events-none transition-all duration-200 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Acción completada</span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
