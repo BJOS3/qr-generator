@@ -1,6 +1,6 @@
 # QR Studio — Generador de Códigos QR Web
 
-Proyecto estático 100% *client-side* listo para desplegar en **Vercel**, **Netlify** o **Cloudflare Pages**.
+Proyecto estático
 
 ## Estructura de archivos
 - `index.html`: Estructura semántica, pestañas de contenido, acordeones de personalización y 3 espacios reservados para Google AdSense (`728×90`, `300×250`, `970×90`).
